@@ -1,0 +1,208 @@
+openapi: 3.0.3
+info:
+  title: Book Store Registration
+  version: 1.0.0
+  description: API for user registration from the Register page
+
+paths:
+  /api/v1/users/register:
+    post:
+      summary: Register new user
+      description: Creates a new user account in the Book Store system.
+      operationId: registerUser
+      tags:
+        - Registration
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            examples:
+              validRequest:
+                summary: Valid registration request
+                value:
+                  firstName: Ivan
+                  lastName: Ivanov
+                  userName: ivan
+                  password: Qwerty1!
+                  captchaToken: 03AFcWeA7-example-token
+
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterSuccessResponse'
+              examples:
+                success:
+                  value:
+                    success: true
+                    message: User register successfully
+                    userId: 101
+
+        '400':
+          description: Validation error or captcha was not verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidPassword:
+                  summary: Password does not meet complexity rules
+                  value:
+                    success: false
+                    code: VALIDATION_ERROR
+                    message: Password must have at least one non alphanumeric character, one digit ('0'-'9'), one uppercase ('A'-'Z'), one lowercase ('a'-'z'), one special character and Password must be eight characters or longer.
+                    errors:
+                      - field: password
+                        message: Password does not meet complexity requirements
+
+                captchaMissing:
+                  summary: Captcha is not verified
+                  value:
+                    success: false
+                    code: CAPTCHA_REQUIRED
+                    message: Please verify reCaptcha to register
+                    errors:
+                      - field: captchaToken
+                        message: reCaptcha verification is required
+
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                userExists:
+                  value:
+                    success: false
+                    code: USER_ALREADY_EXISTS
+                    message: User exists!
+                    errors:
+                      - field: userName
+                        message: User with the same username already exists
+
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                serverError:
+                  value:
+                    success: false
+                    code: INTERNAL_SERVER_ERROR
+                    message: Internal server error
+
+
+
+
+
+components:
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - userName
+        - password
+        - captchaToken
+      properties:
+        firstName:
+          type: string
+          description: User first name
+          minLength: 1
+          maxLength: 50
+          example: Ivan
+
+        lastName:
+          type: string
+          description: User last name
+          minLength: 1
+          maxLength: 50
+          example: Ivanov
+
+        userName:
+          type: string
+          description: Unique username for login
+          minLength: 3
+          maxLength: 50
+          pattern: '^[A-Za-z0-9._-]+$'
+          example: ivan
+
+        password:
+          type: string
+          description: User password
+          minLength: 8
+          maxLength: 100
+          format: password
+          example: Qwerty1!
+
+        captchaToken:
+          type: string
+          description: Token received from Google reCAPTCHA after successful verification
+          minLength: 1
+          example: 03AFcWeA7-example-token
+
+    RegisterSuccessResponse:
+      type: object
+      required:
+        - success
+        - message
+        - userId
+      properties:
+        success:
+          type: boolean
+          example: true
+
+        message:
+          type: string
+          example: User register successfully
+
+        userId:
+          type: integer
+          example: 101
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - code
+        - message
+      properties:
+        success:
+          type: boolean
+          example: false
+
+        code:
+          type: string
+          example: VALIDATION_ERROR
+
+        message:
+          type: string
+          example: Validation failed
+
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          example: password
+
+        message:
+          type: string
+          example: Password does not meet complexity requirements
